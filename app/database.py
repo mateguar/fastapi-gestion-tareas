@@ -1,18 +1,30 @@
 """
-Persistencia en memoria (Actividad 2).
+Persistencia en PostgreSQL (Actividad 3).
 
-Simula las tres tablas del anexo técnico usando diccionarios de Python.
-Cada diccionario usa el id del registro como llave para acceso O(1).
-También se llevan contadores independientes para autoincrementar los ids.
+Reemplaza la simulacion en memoria de la v-memoria por una base de datos real,
+usando SQLModel como ORM. La URL de conexion se toma de variables de entorno
+(.env) para no exponer credenciales en el codigo.
 """
 
-usuarios_db: dict = {}
-tareas_db: dict = {}
-actividades_db: dict = {}
+import os
+from dotenv import load_dotenv
+from sqlmodel import SQLModel, Session, create_engine
 
-contadores = {"usuario": 0, "tarea": 0, "actividad": 0}
+load_dotenv()
+
+DATABASE_URL = os.getenv(
+    "DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/gestion_tareas"
+)
+
+engine = create_engine(DATABASE_URL, echo=True)
 
 
-def siguiente_id(entidad: str) -> int:
-    contadores[entidad] += 1
-    return contadores[entidad]
+def crear_tablas():
+    """Crea las tablas en la base de datos si no existen."""
+    SQLModel.metadata.create_all(engine)
+
+
+def get_session():
+    """Dependencia de FastAPI: abre una sesion y la cierra al terminar la peticion."""
+    with Session(engine) as session:
+        yield session
